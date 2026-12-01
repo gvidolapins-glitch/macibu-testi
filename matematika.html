@@ -6,8 +6,8 @@
 @media(max-width:760px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}main{padding:20px 15px 30px}.hero{padding:23px}.question{padding:18px}}@media(max-width:490px){.grid{grid-template-columns:1fr}.hero{padding:20px}.section-head{align-items:flex-start;flex-direction:column;gap:5px}.card{padding:18px}.card .num{margin-bottom:8px}.card p{margin-bottom:12px}.actions button{width:100%}.score{font-size:32px}.fields{display:grid;grid-template-columns:1fr}.field input{width:100%}.topnav{align-items:flex-start}.test-head{padding:19px}.question legend{font-size:17px}.stats th,.stats td{padding:10px 4px}}
 @media print{body{background:white}main{max-width:none;padding:0}.sticky,button,.back,.guide,.footnote{display:none!important}.question,.result,.test-head{box-shadow:none;break-inside:avoid}.hidden{display:none!important}}
 </style></head><body><main>
-<section id="home">
-<header class="hero"><span class="eyebrow">Matemātika · 5. klase</span><h1>Gatavojies pārbaudes darbam</h1><p class="muted">Izvēlies vienu tēmu treniņam vai pārbaudi zināšanas jauktā testā. Rēķini uz papīra un atbildes ievadi šeit.</p><div class="tags"><span class="tag">9 tēmas</span><span class="tag" id="bankCount"></span><span class="tag">Atbildes ar skaidrojumiem</span></div><button class="primary" id="mixed">Sākt jaukto testu · 20 jautājumi</button><p class="summary-note muted">Bez laika ierobežojuma. Skaidrojumus redzēsi pēc pārbaudes. Par katru pilnībā pareizu jautājumu — 1 punkts.</p></header>
+<section id="home"><p><a href="index.html">← Priekšmetu izvēlne</a></p>
+<header class="hero"><span class="eyebrow">Matemātika · 5. klase</span><h1>Gatavojies pārbaudes darbam</h1><p class="muted">Izvēlies vienu tēmu treniņam vai pārbaudi zināšanas jauktā testā. Rēķini uz papīra un atbildes ievadi šeit.</p><div class="tags"><span class="tag">10 tēmas</span><span class="tag" id="bankCount"></span><span class="tag">Atbildes ar skaidrojumiem</span></div><button class="primary" id="mixed">Sākt jaukto testu · 20 jautājumi</button><p class="summary-note muted">Bez laika ierobežojuma. Skaidrojumus redzēsi pēc pārbaudes. Par katru pilnībā pareizu jautājumu — 1 punkts.</p></header>
 <div class="section-head"><h2>Trenējies pa tēmām</h2><span class="muted">Sāc ar tēmu, kas vēl jāpamācās</span></div>
 <div class="grid" id="topics"></div>
 <details class="guide"><summary>Īss noteikumu atkārtojums</summary><div id="rules"></div></details>
@@ -41,10 +41,10 @@ function setupHome(){
 }
 function start(spec){
   lastSpec={...spec, ids:spec.ids?[...spec.ids]:undefined};finished=false;wrongIds=[];
-  active=spec.type==='mixed'?mixedQuestions():spec.type==='wrong'?shuffled(BANK.filter(q=>spec.ids.includes(q.id))):shuffled(BANK.filter(q=>q.topic===spec.topic));
+  active=spec.type==='angleMixed'?shuffled(BANK.filter(q=>q.topic===spec.topic)).slice(0,20):spec.type==='mixed'?mixedQuestions():spec.type==='wrong'?shuffled(BANK.filter(q=>spec.ids.includes(q.id))):shuffled(BANK.filter(q=>q.topic===spec.topic));
   $('home').classList.add('hidden');$('test').classList.remove('hidden');$('result').classList.add('hidden');$('result').replaceChildren();$('questions').replaceChildren();$('submitArea').classList.remove('hidden');
   $('mode').textContent=spec.type==='mixed'?'Pārbaudes darba izmēģinājums':spec.type==='wrong'?'Kļūdu atkārtojums':'Tēmas treniņš';
-  $('testTitle').textContent=spec.type==='mixed'?'Jauktais tests':spec.type==='wrong'?'Atkārto kļūdainos jautājumus':topicOf(spec.topic).title;
+  $('testTitle').textContent=spec.type==='angleMixed'?'Leņķu pārbaudes darbs':spec.type==='mixed'?'Jauktais tests':spec.type==='wrong'?'Atkārto kļūdainos jautājumus':topicOf(spec.topic).title;
   $('testIntro').textContent=active.length+' jautājumi · 1 punkts par katru pilnībā pareizu jautājumu. Izvēlies vienu atbildi vai ievadi skaitli. Ja ir divi lauki, aizpildi abus. Rēķini patstāvīgi, bez kalkulatora.';
   active.forEach((q,i)=>{
     const box=el('fieldset','question');box.id='box'+i;
@@ -90,5 +90,27 @@ function finish(event){
 }
 function showHome(){if(!finished&&active.length&&!window.confirm('Atgriezties tēmu izvēlnē? Šī mēģinājuma atbildes netiks saglabātas.'))return;$('test').classList.add('hidden');$('home').classList.remove('hidden');active=[];window.scrollTo({top:0,behavior:'instant'});$('mixed').focus({preventScroll:true});}
 $('quiz').addEventListener('submit',finish);$('quiz').addEventListener('input',updateProgress);$('quiz').addEventListener('change',updateProgress);$('back').onclick=showHome;
+// Jaunā tēma — ievietot tieši pirms setupHome();
+{
+const topic='angles';
+TOPICS.push({id:topic,title:'Leņķu mērīšana un transportieris (jauna)',sub:'55 uzdevumi: leņķu veidi, skalas, mērīšana un konstruēšana',rule:'Transportiera centru novieto leņķa virsotnē. Nulles līniju savieto ar vienu leņķa malu. Lasi skalu, kas sākas ar 0° pie šīs malas.'});
+const kind=a=>a<90?'Šaurs':a===90?'Taisns':a<180?'Plats':'Izstiepts';
+let n=0;
+function add(prompt,options,answer,explain,diagram){BANK.push({id:'angle-'+(++n),topic,prompt,options,correct:options.indexOf(answer),explain,diagram});}
+for(const a of [15,35,60,85,90,100,125,150,175,180])add('Kāda veida ir attēlotais leņķis?',['Šaurs','Taisns','Plats','Izstiepts'],kind(a),a+'° — '+kind(a).toLowerCase()+' leņķis.',{a,plain:true});
+const theory=[['Kur novieto transportiera centru?','Leņķa virsotnē','Malas galā','Ārpus leņķa','Pie 90° atzīmes'],['Ar ko savieto nulles līniju?','Ar vienu leņķa malu','Ar virsotnes nosaukumu','Ar 90° atzīmi','Ar abām malām'],['Kurā mērvienībā mēra leņķi?','Grādos','Centimetros','Kilogramos','Minūtēs'],['Cik grādu ir taisnā leņķī?','90°','45°','180°','100°'],['Cik grādu ir izstieptā leņķī?','180°','90°','45°','120°'],['Vai garākas leņķa malas maina tā lielumu?','Nē','Jā, vienmēr','Tikai platam leņķim','Tikai taisnam leņķim'],['Kuru skalu izvēlas?','To, kas pie sākuma malas rāda 0°','Vienmēr ārējo','Vienmēr iekšējo','To, kas sākas ar 90°'],['Kāds leņķis ir mazāks par 90° un lielāks par 0°?','Šaurs','Plats','Taisns','Izstiepts'],['Kāds leņķis ir starp 90° un 180°?','Plats','Šaurs','Taisns','Izstiepts'],['Ko dara, ja leņķa mala nesasniedz transportiera skalu?','Pagarina malu ar lineālu','Maina virsotni','Min atbildi','Saloka transportieri']];
+for(const [q,a,...wrong] of theory)add(q,[a,...wrong].sort(()=>Math.random()-.5),a,'Pareizi: '+a+'.');
+for(const [i,a] of [20,30,40,50,65,75,80,95,105,115,130,140,155,160,170].entries()){const left=i%2===1;add('Izmēri attēloto leņķi!', [a,180-a,a-5,a+5].map(x=>x+'°').sort(()=>Math.random()-.5),a+'°','Sāc lasīt no 0° '+(left?'kreisajā':'labajā')+' pusē. Leņķis ir '+a+'°.',{a,left});}
+for(const [i,a] of [25,35,55,70,85,100,110,125,145,165].entries()){const left=i%2===0;add('Kuru skalas rādījumu izvēlēties?',[a+'°',(180-a)+'°','0°','180°'],a+'°','Pareizā skala sākas ar 0° '+(left?'kreisajā':'labajā')+' pusē.',{a,left});}
+for(const a of [15,30,45,60,75,90,105,120,150,175])BANK.push({id:'angle-'+(++n),topic,prompt:'Konstruē '+a+'° leņķi, pārvietojot zilo staru!',fields:[{label:'Izveidotais leņķis (°)',answer:a}],explain:'No nulles atzīmes pagriez staru līdz '+a+'°.',diagram:{construct:true}});
+function draw(d,a=d.a||0){const left=d.left;const p=(r,t)=>[180+r*Math.cos(t*Math.PI/180),165-r*Math.sin(t*Math.PI/180)];let s='<svg viewBox="0 0 360 190" style="width:100%;max-width:520px;display:block;margin:auto" aria-label="Leņķa zīmējums">';if(!d.plain){s+='<path d="M30 165 A150 150 0 0 1 330 165 Z" fill="#eef4ff" stroke="#65758b"/>';for(let t=0;t<=180;t++){const [x,y]=p(150,t),[u,v]=p(t%10===0?135:t%5===0?140:146,t);s+=`<path d="M${x} ${y} L${u} ${v}" stroke="#34445a" stroke-width="${t%10===0?1.2:.5}"/>`;if(t%10===0){for(const [r,val,c] of [[124,180-t,'#34445a'],[104,t,'#1765b5']]){const [xx,yy]=p(r,t);s+=`<text x="${xx}" y="${yy+3}" text-anchor="middle" font-size="10" fill="${c}">${val}</text>`;}}}}const [x,y]=p(148,left?180-a:a);s+=`<path d="M${left?30:330} 165 L180 165 L${x} ${y}" fill="none" stroke="#245bd5" stroke-width="3"/><circle cx="180" cy="165" r="3" fill="#245bd5"/></svg>`;return s;}
+const originalStart=start;
+start=function(spec){originalStart(spec);active.forEach((q,i)=>{if(!q.diagram)return;const d=q.diagram,body=$('box'+i).querySelector('.qbody'),wrap=el('div');body.insertBefore(wrap,body.children[1]||null);wrap.innerHTML=draw(d);if(d.construct){const inp=$('answer'+i+'_0');inp.readOnly=true;inp.parentElement.style.display='none';const range=el('input');range.type='range';range.min=0;range.max=180;range.step=1;range.value=0;range.style.width='100%';range.setAttribute('aria-label','Pagriezt leņķa staru');wrap.after(range);range.onchange=range.oninput=()=>{wrap.innerHTML=draw(d,Number(range.value));inp.value=range.value;updateProgress();};}});};
+const originalMixed=mixedQuestions;
+mixedQuestions=function(){return originalMixed();};
+const originalSetup=setupHome;
+setupHome=function(){originalSetup();const card=$('topics').lastElementChild;const b=el('button','light','Leņķu pārbaudes darbs · 20 jautājumi');b.style.marginTop='8px';b.onclick=()=>start({type:'angleMixed',topic});card.append(b);};
+}
+
 setupHome();
 </script></body></html>
