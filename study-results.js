@@ -49,7 +49,7 @@ function renderResults(){
  const main=E('div',null,'study-panel');dashboard.append(main);main.append(E('h1','Rezultātu pārskats'));
  const filters=E('div',null,'study-grid');
  function select(labelText,items,value,change){const l=E('label',labelText),s=E('select');items.forEach(([v,t])=>{const o=E('option',t);o.value=v;s.append(o)});s.value=value;s.onchange=()=>change(s.value);l.append(s);filters.append(l)}
- select('Priekšmets',[['','Visi'],...['Matemātika','Mūzika','Sociālās zinības un vēsture'].map(x=>[x,x])],filterSubject,v=>{filterSubject=v;renderResults()});
+ select('Priekšmets',[['','Visi'],...['Matemātika','Mūzika','Sociālās zinības un vēsture','Dabaszinības','Vācu valoda','Latviešu valoda'].map(x=>[x,x])],filterSubject,v=>{filterSubject=v;renderResults()});
  if(role==='parent')select('Konts',[['student','Skolēns'],['parent','Vecāka izmēģinājumi'],['all','Abi']],filterRole,v=>{filterRole=v;renderResults()});
  select('Darba veids',[['','Visi'],['auto','Automātiskie testi'],['self','Pašvērtējums']],filterMode,v=>{filterMode=v;renderResults()});main.append(filters);
  const rows=records.filter(r=>(role==='student'?r.role==='student':filterRole==='all'||r.role===filterRole)&&(!filterSubject||r.subject===filterSubject)&&(!filterMode||(filterMode==='self')===!!r.selfAssessed));
