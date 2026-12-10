@@ -16,4 +16,4 @@ function renderPractice(){ $('practicebox').innerHTML='<h1>Praktiskās situācij
 function updatePoints(){$('points').textContent=marks.filter(Boolean).length+' / '+tasks.length+' (pašvērtējums)'}
 function reveal(){if(pa.some(x=>!x.trim())&&!confirm('Dažas atbildes nav aizpildītas. Pārbaudīt?'))return;revealed=true;renderPractice();window.scrollTo(0,0)}
 function savePractice(){if(saved||!revealed)return;if(!confirm('Vai esi salīdzinājusi visas atbildes ar paraugiem?'))return;const details=tasks.map((t,i)=>({topic:theme+' · Praktiskās situācijas',question:t[0]+' '+t[1],given:pa[i]||'Nav atbildes',expected:t[2],correct:marks[i],explanation:'Skolēna pašvērtējums'}));const ok=window.studySave({subject,topic:theme+' · Praktiskās situācijas',mode:'Praktiskais treniņš',score:marks.filter(Boolean).length,total:tasks.length,selfAssessed:true,details},$('savestatus'));if(ok){saved=true;done=true;renderPractice()}}
-</script><script src="study-results.js?v=2.2"></script></body></html>
+</script><script src="study-results.js?v=2.3"></script></body></html>
