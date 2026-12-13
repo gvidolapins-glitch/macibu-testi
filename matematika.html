@@ -11,7 +11,7 @@
 <div class="section-head"><h2>Trenējies pa tēmām</h2><span class="muted">Sāc ar tēmu, kas vēl jāpamācās</span></div>
 <div class="grid" id="topics"></div>
 <details class="guide"><summary>Īss noteikumu atkārtojums</summary><div id="rules"></div></details>
-<p class="footnote">Uzdevumi veidoti pēc atsūtītajos attēlos redzamajām tēmām. Iekļauts arī iepriekšējais 20 jautājumu tests par pirmskaitļiem un dalītājiem. Tests darbojas arī bez interneta.</p>
+<p class="footnote">Uzdevumi veidoti pēc atsūtītajos attēlos redzamajām tēmām. Iekļauts arī iepriekšējais 20 jautājumu tests par pirmskaitļiem un dalītājiem. Rezultātu saglabāšanai nepieciešams internets un pieslēgšanās.</p>
 </section>
 <section id="test" class="hidden">
 <div class="topnav"><button class="light back" id="back">← Tēmu izvēlne</button><span>Matemātika · 5. klase</span></div>
@@ -41,17 +41,17 @@ function setupHome(){
 }
 function start(spec){
   lastSpec={...spec, ids:spec.ids?[...spec.ids]:undefined};finished=false;wrongIds=[];
-  active=spec.type==='angleMixed'?shuffled(BANK.filter(q=>q.topic===spec.topic)).slice(0,20):spec.type==='mixed'?mixedQuestions():spec.type==='wrong'?shuffled(BANK.filter(q=>spec.ids.includes(q.id))):shuffled(BANK.filter(q=>q.topic===spec.topic));
+  active=spec.type==='geometry'?geometryExam():spec.type==='angleMixed'?shuffled(BANK.filter(q=>q.topic===spec.topic)).slice(0,20):spec.type==='mixed'?mixedQuestions():spec.type==='wrong'?shuffled(BANK.filter(q=>spec.ids.includes(q.id))):shuffled(BANK.filter(q=>q.topic===spec.topic));
   $('home').classList.add('hidden');$('test').classList.remove('hidden');$('result').classList.add('hidden');$('result').replaceChildren();$('questions').replaceChildren();$('submitArea').classList.remove('hidden');
-  $('mode').textContent=spec.type==='mixed'?'Pārbaudes darba izmēģinājums':spec.type==='wrong'?'Kļūdu atkārtojums':'Tēmas treniņš';
-  $('testTitle').textContent=spec.type==='angleMixed'?'Leņķu pārbaudes darbs':spec.type==='mixed'?'Jauktais tests':spec.type==='wrong'?'Atkārto kļūdainos jautājumus':topicOf(spec.topic).title;
+  $('mode').textContent=(spec.type==='mixed'||spec.type==='geometry')?'Pārbaudes darba izmēģinājums':spec.type==='wrong'?'Kļūdu atkārtojums':'Tēmas treniņš';
+  $('testTitle').textContent=spec.type==='geometry'?'Jauno tēmu pārbaudes darbs':spec.type==='angleMixed'?'Leņķu pārbaudes darbs':spec.type==='mixed'?'Jauktais tests':spec.type==='wrong'?'Atkārto kļūdainos jautājumus':topicOf(spec.topic).title;
   $('testIntro').textContent=active.length+' jautājumi · 1 punkts par katru pilnībā pareizu jautājumu. Izvēlies vienu atbildi vai ievadi skaitli. Ja ir divi lauki, aizpildi abus. Rēķini patstāvīgi, bez kalkulatora.';
   active.forEach((q,i)=>{
     const box=el('fieldset','question');box.id='box'+i;
     box.append(el('legend','',(i+1)+'. '+q.prompt));
     const body=el('div','qbody');body.append(el('p','topic',topicOf(q.topic).title));
     if(q.options){q.options.forEach((a,j)=>{const label=el('label','option'),inp=el('input');inp.type='radio';inp.name='answer'+i;inp.value=j;label.append(inp,el('span','',a));body.append(label);});}
-    else{const fields=el('div','fields');q.fields.forEach((f,j)=>{const label=el('label','field',f.label), inp=el('input');inp.type='text';inp.inputMode='numeric';inp.autocomplete='off';inp.name='answer'+i+'_'+j;inp.id='answer'+i+'_'+j;inp.setAttribute('aria-label',(i+1)+'. jautājums: '+f.label);label.append(inp);fields.append(label);});body.append(fields);}
+    else{const fields=el('div','fields');q.fields.forEach((f,j)=>{const label=el('label','field',f.label), inp=el('input');inp.type='text';inp.inputMode='decimal';inp.autocomplete='off';inp.name='answer'+i+'_'+j;inp.id='answer'+i+'_'+j;inp.setAttribute('aria-label',(i+1)+'. jautājums: '+f.label);label.append(inp);fields.append(label);});body.append(fields);}
     const fb=el('div','feedback hidden');fb.id='feedback'+i;body.append(fb);box.append(body);$('questions').append(box);
   });
   updateProgress();window.scrollTo({top:0,behavior:'instant'});$('testTitle').focus({preventScroll:true});
@@ -86,14 +86,14 @@ function finish(event){
   r.append(el('p','notice','Skaidrojumi ir zem katra jautājuma. Jautājumā ar diviem laukiem punktu piešķir, ja pareizi ir abi. Šis ir treniņa rezultāts, nevis skolas atzīme.'));
   const actions=el('div','actions');
   if(wrongIds.length){const retry=el('button','','Atkārtot kļūdainos · '+wrongIds.length);const ids=[...wrongIds];retry.onclick=()=>start({type:'wrong',ids});actions.append(retry);const view=el('button','secondary','Apskatīt pirmo kļūdu');view.onclick=()=>{const i=active.findIndex(q=>wrongIds.includes(q.id));$('box'+i).scrollIntoView({behavior:'smooth',block:'start'});};actions.append(view);}
-  const again=el('button','secondary',lastSpec.type==='mixed'?'Jauns jauktais tests':'Pildīt vēlreiz');again.onclick=()=>start(lastSpec);const home=el('button','light','Tēmu izvēlne');home.onclick=showHome;actions.append(again,home);r.append(actions);window.studySave({subject:'Matemātika',topic:$('testTitle').textContent,mode:$('mode').textContent,score,total:active.length,details:active.map((q,i)=>({topic:topicOf(q.topic).title.replace(' (jauna)',''),question:q.prompt+(q.diagram&&!q.diagram.construct?' (attēlotais leņķis: '+q.diagram.a+'°)':''),given:given(q,answers[i]),expected:expected(q),correct:isCorrect(q,answers[i]),explanation:q.explain}))},r);r.classList.remove('hidden');$('submitArea').classList.add('hidden');updateProgress();r.focus({preventScroll:true});r.scrollIntoView({behavior:'smooth',block:'start'});
+  const again=el('button','secondary',(lastSpec.type==='mixed'||lastSpec.type==='geometry')?'Jauns pārbaudes darbs':'Pildīt vēlreiz');again.onclick=()=>start(lastSpec);const home=el('button','light','Tēmu izvēlne');home.onclick=showHome;actions.append(again,home);r.append(actions);window.studySave({subject:'Matemātika',topic:$('testTitle').textContent,mode:$('mode').textContent,score,total:active.length,details:active.map((q,i)=>({topic:topicOf(q.topic).title.replace(' (jauna)',''),question:q.prompt+(q.diagram&&!q.diagram.construct?' (attēlotais leņķis: '+q.diagram.a+'°)':''),given:given(q,answers[i]),expected:expected(q),correct:isCorrect(q,answers[i]),explanation:q.explain}))},r);r.classList.remove('hidden');$('submitArea').classList.add('hidden');updateProgress();r.focus({preventScroll:true});r.scrollIntoView({behavior:'smooth',block:'start'});
 }
 function showHome(){if(!finished&&active.length&&!window.confirm('Atgriezties tēmu izvēlnē? Šī mēģinājuma atbildes netiks saglabātas.'))return;$('test').classList.add('hidden');$('home').classList.remove('hidden');active=[];window.scrollTo({top:0,behavior:'instant'});$('mixed').focus({preventScroll:true});}
 $('quiz').addEventListener('submit',finish);$('quiz').addEventListener('input',updateProgress);$('quiz').addEventListener('change',updateProgress);$('back').onclick=showHome;
 // Jaunā tēma — ievietot tieši pirms setupHome();
 {
 const topic='angles';
-TOPICS.push({id:topic,title:'Leņķu mērīšana un transportieris (jauna)',sub:'55 uzdevumi: leņķu veidi, skalas, mērīšana un konstruēšana',rule:'Transportiera centru novieto leņķa virsotnē. Nulles līniju savieto ar vienu leņķa malu. Lasi skalu, kas sākas ar 0° pie šīs malas.'});
+TOPICS.push({id:topic,title:'Leņķu mērīšana un transportieris',sub:'55 uzdevumi: leņķu veidi, skalas, mērīšana un konstruēšana',rule:'Transportiera centru novieto leņķa virsotnē. Nulles līniju savieto ar vienu leņķa malu. Lasi skalu, kas sākas ar 0° pie šīs malas.'});
 const kind=a=>a<90?'Šaurs':a===90?'Taisns':a<180?'Plats':'Izstiepts';
 let n=0;
 function add(prompt,options,answer,explain,diagram){BANK.push({id:'angle-'+(++n),topic,prompt,options,correct:options.indexOf(answer),explain,diagram});}
@@ -109,8 +109,96 @@ start=function(spec){if(!window.studyBegin?.())return;originalStart(spec);active
 const originalMixed=mixedQuestions;
 mixedQuestions=function(){return originalMixed();};
 const originalSetup=setupHome;
-setupHome=function(){originalSetup();const card=$('topics').lastElementChild;const b=el('button','light','Leņķu pārbaudes darbs · 20 jautājumi');b.style.marginTop='8px';b.onclick=()=>start({type:'angleMixed',topic});card.append(b);};
+setupHome=function(){originalSetup();const card=$('topics').children[TOPICS.findIndex(t=>t.id===topic)];const b=el('button','light','Leņķu pārbaudes darbs · 20 jautājumi');b.style.marginTop='8px';b.onclick=()=>start({type:'angleMixed',topic});card.append(b);};
 }
 
+
+const geometryIds = (function geometryPack(BANK,TOPICS){
+ const ids=[];
+ function topic(id,title,sub,rule){ids.push(id);TOPICS.push({id,title:title+' (jauna)',sub,rule});}
+ let serial=0;
+ function num(t,p,a,u,e,figure){BANK.push({id:'geo26-'+(++serial),topic:t,prompt:p,fields:[{label:'Atbilde'+(u?' ('+u+')':''),answer:a}],explain:e,figure});}
+ function opt(t,p,a,wrong,e,figure){const options=[a,...wrong];const shift=serial%options.length;options.push(...options.splice(0,shift));BANK.push({id:'geo26-'+(++serial),topic:t,prompt:p,options,correct:options.indexOf(a),explain:e,figure});}
+ const fmt=x=>String(x).replace('.',',');
+ const svg=(s,w=320,h=180)=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="Uzdevuma zīmējums" style="display:block;width:100%;max-width:480px;margin:12px auto;background:#f6f9ff;border-radius:12px">${s}</svg>`;
+ const label=(x,y,s)=>`<text x="${x}" y="${y}" fill="#24354c" font-size="13" text-anchor="middle">${s}</text>`;
+ const shape=(d)=>`<path d="${d}" fill="#c1d9fa" stroke="#315de5" stroke-width="2" stroke-linejoin="round"/>`;
+ const rect=(x,y,w,h)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#c1d9fa" stroke="#315de5" stroke-width="2"/>`;
+ const length={km:1000000,m:1000,dm:100,cm:10,mm:1};
+ const area={'km²':1e12,ha:1e10,a:1e8,'m²':1e6,'dm²':1e4,'cm²':100,'mm²':1};
+ function conversions(t,units,pairs){for(const [from,to] of pairs){const factor=units[from]/units[to];for(const k of [3,17,42]){const n=factor>=1?k:k/factor;const a=n*factor;num(t,`${n} ${from} = ? ${to}`,a,to,`1 ${factor>=1?from:to} = ${factor>=1?factor:1/factor} ${factor>=1?to:from}. ${n} ${factor>=1?'× '+factor:': '+1/factor} = ${a} ${to}.`);}}}
+ topic('length26','Garuma mērvienības','Pārveidošana, izvēle, salīdzināšana un jauktas mērvienības','1 km = 1000 m; 1 m = 10 dm = 100 cm = 1000 mm; 1 dm = 10 cm; 1 cm = 10 mm. Pirms saskaitīšanas vai salīdzināšanas pārveido vienādās mērvienībās.');
+ conversions('length26',length,[['km','m'],['m','km'],['m','cm'],['cm','m'],['dm','mm'],['mm','cm'],['m','dm'],['cm','mm']]);
+ for(const [p,a,w] of [['Attālums starp divām pilsētām','km',['mm','cm','dm']],['Skudras ķermeņa garums','mm',['km','m','dm']],['Skolas gaiteņa garums','m',['mm','cm','km']],['Zīmuļa garums','cm',['km','m','mm']]])opt('length26','Kura mērvienība visērtāk der? '+p+'.',a,w,'Izvēlies mērvienību, ar kuru lielumu var ērti izteikt.');
+ for(const k of [2,3,5,7,9,12]){num('length26',`${k} m ${k+2} dm + ${k*8} cm = ? cm`,k*100+(k+2)*10+k*8,'cm',`${k*100} + ${(k+2)*10} + ${k*8} = ${k*100+(k+2)*10+k*8} cm.`);num('length26',`${k+4} m − ${k*25} cm = ? cm`,(k+4)*100-k*25,'cm',`${k+4} m = ${(k+4)*100} cm. Atņem ${k*25} cm.`);}
+ opt('length26','Salīdzini: 48 dm __ 4800 mm','=','< >'.split(' '),'48 dm = 4800 mm.');
+ opt('length26','Salīdzini: 6 km __ 5900 m','>',['<','='],'6 km = 6000 m.');
+ opt('length26','Salīdzini: 8 m 4 cm __ 84 dm','<',['>','='],'804 cm ir mazāk nekā 840 cm.');
+ num('length26','Aprēķini: ½ m + 28 cm + 4 dm = ? cm',118,'cm','½ m = 50 cm, 4 dm = 40 cm. 50 + 28 + 40 = 118.');
+ topic('area26','Laukuma mērvienības','Pārveidošana, salīdzināšana un piemērotas mērvienības','1 cm² = 100 mm²; 1 dm² = 100 cm²; 1 m² = 100 dm² = 10 000 cm²; 1 a = 100 m²; 1 ha = 100 a = 10 000 m²; 1 km² = 100 ha = 1 000 000 m².');
+ conversions('area26',area,[['cm²','mm²'],['mm²','cm²'],['dm²','cm²'],['cm²','dm²'],['m²','cm²'],['cm²','m²'],['m²','dm²'],['ha','m²'],['m²','ha'],['a','m²'],['ha','a'],['km²','ha'],['km²','m²']]);
+ for(const [p,a,w] of [['Valsts teritorija','km²',['cm²','mm²','dm²']],['Dzīvokļa grīda','m²',['km²','mm²','ha']],['Lauksaimniecības lauks','ha',['mm²','cm²','dm²']],['Pastmarka','cm²',['ha','km²','m²']]])opt('area26','Kura mērvienība visērtāk der? '+p+'.',a,w,'Laukumu izsaka kvadrātvienībās, atbilstoši objekta lielumam.');
+ opt('area26','Salīdzini: 4 m² __ 400 dm²','=',['<','>'],'4 m² = 400 dm².');
+ opt('area26','Salīdzini: 3 ha __ 29 000 m²','>',['<','='],'3 ha = 30 000 m².');
+ opt('area26','Salīdzini: 9 dm² __ 950 cm²','<',['>','='],'9 dm² = 900 cm².');
+ num('area26','2 m² + 35 dm² = ? dm²',235,'dm²','2 m² = 200 dm²; 200 + 35 = 235.');
+ num('area26','7 ha − 240 a = ? a',460,'a','7 ha = 700 a; 700 − 240 = 460.');
+ topic('rect26','Taisnstūra, kvadrāta un trijstūra laukums','Formulas, nezināmās malas, perimetrs un rūtiņu skaitīšana','Taisnstūris: S = a × b, P = 2 × (a + b). Kvadrāts: S = a × a, P = 4 × a. Taisnleņķa trijstūris: S = abu perpendikulāro malu reizinājums : 2.');
+ for(const [a,b] of [[8,3],[12,7],[9,4],[15,6],[11,8],[14,5]]){const w=220,h=220*b/a;const hh=Math.min(h,105);const f=svg(rect(50,22,w,hh)+label(160,hh+42,a+' cm')+label(25,22+hh/2,b+' cm'));
+ num('rect26','Aprēķini attēlotā taisnstūra laukumu.',a*b,'cm²',`S = ${a} × ${b} = ${a*b} cm².`,f);
+ num('rect26','Aprēķini attēlotā taisnstūra perimetru.',2*(a+b),'cm',`P = 2 × (${a} + ${b}) = ${2*(a+b)} cm.`,f);
+ num('rect26',`Taisnstūra laukums ir ${a*b} cm², viena mala ${a} cm. Cik gara ir otra mala?`,b,'cm',`${a*b} : ${a} = ${b} cm.`);
+ }
+ for(const a of [4,6,9,11,13,16])num('rect26',`Kvadrāta mala ir ${a} dm. Aprēķini laukumu.`,a*a,'dm²',`${a} × ${a} = ${a*a} dm².`);
+ for(const [a,b] of [[6,4],[10,7],[12,5],[8,9],[14,6],[16,3]]){const f=svg(shape('M55 25 L55 140 L265 140 Z')+'<path d="M55 125 H70 V140" fill="none" stroke="#24354c"/>'+label(160,160,a+' cm')+label(29,85,b+' cm'));num('rect26','Aprēķini taisnleņķa trijstūra laukumu.',a*b/2,'cm²',`${a} × ${b} : 2 = ${a*b/2} cm².`,f);}
+ for(const [w,h,cut] of [[5,4,2],[6,4,3],[4,5,1],[7,3,2]]){let s='';for(let y=0;y<h;y++)for(let x=0;x<w;x++){const col=y===0&&x>=w-cut?'#fff':'#9ec5fa';s+=`<rect x="${45+x*30}" y="${15+y*30}" width="30" height="30" fill="${col}" stroke="#72849a"/>`;}num('rect26','Katras rūtiņas laukums ir 1 cm². Nosaki iekrāsoto laukumu.',w*h-cut,'cm²',`${w} × ${h} − ${cut} = ${w*h-cut} cm².`,svg(s));}
+ num('rect26','Taisnstūra malas ir 2 m un 70 cm. Aprēķini laukumu cm².',14000,'cm²','2 m = 200 cm. 200 × 70 = 14 000 cm².');
+ num('rect26','Kvadrāta perimetrs ir 36 cm. Kāds ir laukums?',81,'cm²','Mala 36 : 4 = 9 cm. S = 9 × 9 = 81 cm².');
+ topic('compound26','Saliktu figūru laukums','L un T formas, izgriezumi, taisnstūri un trijstūri','Sadali figūru nepārklājošās daļās un saskaiti laukumus vai papildini līdz taisnstūrim un atņem izgriezuma laukumu. Visiem garumiem jābūt vienādās mērvienībās.');
+ for(const [w,h,x,y] of [[10,7,3,4],[12,8,4,3],[9,6,2,4],[14,9,5,3],[11,8,4,5],[15,10,6,4],[13,7,3,2],[16,12,5,7]]){const W=200,H=120,X=W*x/w,Y=H*y/h;const f=svg(shape(`M50 20 H250 V${20+H-Y} H${250-X} V140 H50 Z`)+label(150,15,w+' m')+label(25,85,h+' m')+label(250-X/2,135,x+' m')+label(270,140-Y/2,y+' m')+`<path d="M250 ${140-Y} V140 H${250-X}" stroke="#8794a9" stroke-dasharray="4 4" fill="none"/>`);num('compound26','Aprēķini iekrāsotās L formas laukumu. Ar pārtrauktu līniju iezīmēts izgriezums.',w*h-x*y,'m²',`${w} × ${h} − ${x} × ${y} = ${w*h} − ${x*y} = ${w*h-x*y} m².`,f);}
+ for(const [w,h,a,b] of [[12,8,3,2],[14,9,4,3],[9,7,2,3],[15,10,5,4],[18,11,6,3],[20,12,5,5]]){const f=svg(rect(45,20,230,130)+'<rect x="125" y="61" width="70" height="50" fill="white" stroke="#315de5" stroke-width="2"/>'+label(160,15,w+' cm')+label(24,90,h+' cm')+label(160,79,a+' cm')+label(160,98,b+' cm'));num('compound26','Aprēķini iekrāsoto laukumu. Vidū ir taisnstūrveida caurums.',w*h-a*b,'cm²',`${w} × ${h} − ${a} × ${b} = ${w*h-a*b} cm².`,f);}
+ for(const [w,h,a,b] of [[12,3,4,5],[14,2,6,7],[10,4,2,6],[16,3,8,5],[18,4,6,8],[20,5,8,4]]){const X=200*a/w;const f=svg(shape(`M60 20 H260 V65 H${160+X/2} V145 H${160-X/2} V65 H60 Z`)+label(160,15,w+' cm')+label(38,48,h+' cm')+label(160,165,a+' cm')+label(260,115,b+' cm'));num('compound26',`T formas augšējā josla ir ${w} cm × ${h} cm; kāts zem tās ir ${a} cm × ${b} cm. Aprēķini laukumu.`,w*h+a*b,'cm²',`${w} × ${h} + ${a} × ${b} = ${w*h+a*b} cm².`,f);}
+ for(const [w,h,t] of [[7,6,4],[9,8,5],[11,4,6],[12,10,3],[8,6,7]]){const f=svg(shape('M40 35 H180 L280 145 H40 Z')+'<path d="M180 35 V145" stroke="#315de5" stroke-dasharray="5 4"/>'+label(110,165,w+' cm')+label(230,165,t+' cm')+label(20,90,h+' cm'));num('compound26','Figūra sastāv no taisnstūra un taisnleņķa trijstūra. Aprēķini kopējo laukumu.',w*h+t*h/2,'cm²',`${w} × ${h} + ${t} × ${h} : 2 = ${w*h+t*h/2} cm².`,f);}
+ topic('circle26','Riņķa līnija un riņķis','Centrs, rādiuss, diametrs, cirkulis, garums un praktiski uzdevumi','Riņķa līnija ir robeža, riņķis ietver arī iekšpusi. Diametrs iet caur centru: d = 2 × r, r = d : 2. Riņķa līnijas garums C ≈ 3,14 × d; ja uzdevumā dots cits tuvinājums, lieto to.');
+ const circle=(r,d)=>svg('<circle cx="160" cy="85" r="63" fill="#dbeafe" stroke="#315de5" stroke-width="2"/><path d="M97 85 H223" stroke="#d44545" stroke-width="2"/><path d="M160 85 V22" stroke="#18804b" stroke-width="3"/><circle cx="160" cy="85" r="3" fill="#24354c"/>'+label(173,79,'O')+label(160,104,d)+label(186,47,r));
+ for(const k of [3,5,8,12,15,24,35,48]){num('circle26','Nosaki diametru, ja rādiuss ir '+k+' cm.',2*k,'cm',`d = 2 × ${k} = ${2*k} cm.`,circle(k+' cm','?'));num('circle26','Nosaki rādiusu, ja diametrs ir '+(k*2)+' mm.',k,'mm',`r = ${2*k} : 2 = ${k} mm.`,circle('?',2*k+' mm'));}
+ for(const d of [5,10,15,20,25,30,40,50]){const a=Math.round(d*314)/100;num('circle26',`Riņķa diametrs ir ${d} cm. Aprēķini riņķa līnijas garumu, lietojot π ≈ 3,14.`,a,'cm',`C ≈ 3,14 × ${d} = ${fmt(a)} cm.`);}
+ for(const [p,a,w,e] of [['Kā sauc nogriezni no centra līdz riņķa līnijai?','Rādiuss',['Diametrs','Loklīnija','Perimetrs'],'Rādiuss savieno centru ar riņķa līnijas punktu.'],['Kā sauc nogriezni, kas savieno divus riņķa līnijas punktus un iet caur centru?','Diametrs',['Rādiuss','Stars','Taisne'],'Diametrs ir divi rādiusi.'],['Ko aptver riņķis?','Robežu un iekšpusi',['Tikai robežu','Tikai centru','Tikai diametru'],'Riņķa līnija norobežo riņķi.'],['Cik plati jāatver cirkulis, lai uzzīmētu riņķa līniju ar diametru 12 cm?','6 cm',['12 cm','24 cm','3 cm'],'Cirkuli atver rādiusa garumā.'],['Kur novieto cirkuļa adatu, zīmējot riņķa līniju?','Centrā',['Uz diametra gala','Ārpus riņķa','Pie lineāla gala'],'Centrs zīmēšanas laikā paliek nekustīgs.']])opt('circle26',p,a,w,e);
+ for(const [d,n] of [[20,3],[30,4],[50,5],[60,2],[40,6]]){const a=d*n*314/100;num('circle26',`Ritenim diametrs ${d} cm. Cik cm tas noripos ${n} pilnos apgriezienos? Lieto π ≈ 3,14.`,a,'cm',`Viena apgrieziena garums ir ${fmt(d*314/100)} cm. Reizini ar ${n}: ${fmt(a)} cm.`);}
+ topic('figures26','Figūru raksturošana un taisnes','Paralēlas, perpendikulāras, daudzstūri, malu un leņķu nosaukumi','Paralēlas taisnes plaknē nekrustojas; perpendikulāras krustojas 90° leņķī. Leņķa pierakstā vidējais burts apzīmē virsotni. Daudzstūra malu un virsotņu skaits sakrīt.');
+ for(const [i,deg] of [0,20,45,75,105,135,160,30,60,120,150,90].entries()){const rad=deg*Math.PI/180;const cx=160,cy=85;const dx=75*Math.cos(rad),dy=75*Math.sin(rad);const kind=i%3;const line=(x,y,u,v)=>`<path d="M${x} ${y} L${u} ${v}" stroke="#315de5" stroke-width="3"/>`;const f=svg(line(cx-dx,cy-dy,cx+dx,cy+dy)+(kind===0?line(cx-dx-20*Math.sin(rad),cy-dy+20*Math.cos(rad),cx+dx-20*Math.sin(rad),cy+dy+20*Math.cos(rad)):kind===1?line(cx+dy,cy-dx,cx-dy,cy+dx):line(cx-75*Math.cos(rad+.6),cy-75*Math.sin(rad+.6),cx+75*Math.cos(rad+.6),cy+75*Math.sin(rad+.6))));const a=['Paralēlas','Perpendikulāras','Krustojas, bet nav perpendikulāras'][kind];opt('figures26','Raksturo attēlotās taisnes.',a,['Paralēlas','Perpendikulāras','Krustojas, bet nav perpendikulāras'].filter(x=>x!==a),a==='Paralēlas'?'Taisnes nekrustojas.':a==='Perpendikulāras'?'Krustojoties veido 90° leņķi.':'Taisnes krustojas citā leņķī nekā 90°.',f);}
+ for(const n of [3,4,5,6,7,8,9,10]){let pts=Array.from({length:n},(_,i)=>[160+65*Math.cos(-Math.PI/2+i*2*Math.PI/n),85+65*Math.sin(-Math.PI/2+i*2*Math.PI/n)]);const f=svg(shape('M'+pts.map(p=>p.join(' ')).join(' L')+' Z'));num('figures26','Cik virsotņu ir attēlotajam daudzstūrim?',n,'',`Saskaiti stūrus: ${n}.`,f);}
+ const rf=svg(rect(65,35,190,105)+label(52,30,'A')+label(268,30,'B')+label(268,156,'C')+label(52,156,'D'));
+ opt('figures26','Kura mala ir paralēla AB?', 'CD',['BC','AD','AC'],'Taisnstūra pretējās malas ir paralēlas.',rf);
+ opt('figures26','Kura mala ir perpendikulāra AB?','BC',['CD','AB','AC'],'AB un BC veido taisnu leņķi.',rf);
+ opt('figures26','Kura ir leņķa ABC virsotne?','B',['A','C','D'],'Leņķa nosaukuma vidējais burts ir virsotne.',rf);
+ opt('figures26','Kā apzīmē leņķi ar virsotni D un malām DA un DC?','∠ADC',['∠DAC','∠ACD','∠ABD'],'D jābūt vidū.',rf);
+ opt('figures26','Kurai figūrai visas četras malas vienādas un visi leņķi taisni?','Kvadrātam',['Jebkuram taisnstūrim','Trijstūrim','Riņķim'],'Kvadrātam ir četras vienādas malas un četri taisni leņķi.');
+ opt('figures26','Kā pārbauda, vai divas taisnes ir perpendikulāras?','Izmēra, vai leņķis ir 90°',['Saskaita garumus','Nosaka riņķa rādiusu','Pārbauda, vai tās ir vienāda garuma'],'Perpendikulāras taisnes krustojas taisnā leņķī.');
+ topic('angleplus26','Leņķi: veidi un raksturošana','Atvērti un pilni leņķi, apzīmējumi, pagriezieni','Šaurs: starp 0° un 90°; taisns: 90°; plats: starp 90° un 180°; izstiepts: 180°; atvērts: starp 180° un 360°; pilns: 360°. Pilns pagrieziens ir 360°.');
+ const kinds=['Šaurs','Taisns','Plats','Izstiepts','Atvērts','Pilns']; const kind=a=>a<90?0:a===90?1:a<180?2:a===180?3:a<360?4:5;
+ for(const a of [25,55,80,90,110,145,175,180,200,225,270,300,330,350,360]){const rad=a*Math.PI/180;const x=160+65*Math.cos(rad),y=85-65*Math.sin(rad);const u=160+25*Math.cos(rad),v=85-25*Math.sin(rad);const fill=a===360?'<circle cx="160" cy="85" r="25" fill="#fde68a" stroke="#bd8200"/>':`<path d="M160 85 L185 85 A25 25 0 ${a>180?1:0} 0 ${u} ${v} Z" fill="#fde68a" stroke="#bd8200"/>`;const f=svg(fill+`<path d="M225 85 L160 85 L${x} ${y}" fill="none" stroke="#315de5" stroke-width="3"/>`+'<circle cx="160" cy="85" r="3" fill="#24354c"/>');opt('angleplus26','Kāds ir iekrāsotais leņķis?',kinds[kind(a)],kinds.filter((_,i)=>i!==kind(a)),`${a}° — ${kinds[kind(a)].toLowerCase()} leņķis.`,f);}
+ for(const a of [35,65,75,110,125,155])num('angleplus26',`Izstieptu leņķi sadala divās daļās. Viena ir ${a}°. Cik grādu ir otra?`,180-a,'°',`180 − ${a} = ${180-a}°.`);
+ for(const a of [40,85,120,150])num('angleplus26',`Pilns pagrieziens ir 360°. Cik grādu paliek pēc ${a}° pagrieziena?`,360-a,'°',`360 − ${a} = ${360-a}°.`);
+ const af=svg('<path d="M65 30 L120 125 H265" fill="none" stroke="#315de5" stroke-width="3"/>'+label(55,23,'K')+label(120,146,'A')+label(275,140,'M'));
+ opt('angleplus26','Kurš ir pareizs attēlotā leņķa pieraksts?','∠KAM',['∠AKM','∠AMK','∠MKA'],'Virsotne A ir vidējais burts.',af);
+ opt('angleplus26','Cik grādu ir ceturtdaļpagriezienā?','90°',['45°','180°','360°'],'360 : 4 = 90°.');
+ opt('angleplus26','Cik grādu ir trīs ceturtdaļās pilna pagrieziena?','270°',['90°','120°','180°'],'360 : 4 × 3 = 270°.');
+ topic('practice26','Praktiskie teksta uzdevumi un tabulas','Attālumi, sporta rezultāti, aptuvenas vērtības, laukumi un plāni','Izlasi jautājumu, nosaki dotos lielumus, pārveido mērvienības, uzraksti darbības un atbildi ar mērvienību. Novērtē, vai rezultāts ir ticams.');
+ for(const [a,b,d] of [[125,80,5],[150,70,4],[90,60,6],[110,90,3],[75,125,7],[140,60,5]]){num('practice26',`Skolēns katru dienu līdz sporta laukumam noiet ${a} m, bet atpakaļ pa citu ceļu ${b} m. Cik metru viņš noiet ${d} dienās?`,(a+b)*d,'m',`(${a} + ${b}) × ${d} = ${(a+b)*d} m.`);}
+ for(const [m,cm] of [[240,120],[360,150],[420,140],[300,125],[180,150]])num('practice26',`Ceļa garums ir ${m} m. Cilvēks rindā aizņem apmēram ${cm} cm. Cik cilvēku aptuveni vajadzēs, lai aizpildītu ceļu?`,m*100/cm,'cilvēki',`${m} m = ${m*100} cm. ${m*100} : ${cm} = ${m*100/cm}.`);
+ for(const [a,b,x,y] of [[8,6,2,3],[10,7,3,4],[12,9,4,2],[9,8,3,5],[15,6,2,5]])num('practice26',`Dārzs ir ${a} m × ${b} m. Tajā ir celiņš ${x} m × ${y} m. Cik m² paliek stādījumiem?`,a*b-x*y,'m²',`${a} × ${b} − ${x} × ${y} = ${a*b-x*y} m².`);
+ for(const [a,b,d] of [[340,380,420],[515,560,625],[240,295,330],[410,480,500],[620,650,710]]){const f=svg(label(80,30,'1. mēģ.')+label(160,30,'2. mēģ.')+label(240,30,'3. mēģ.')+label(80,65,a+' cm')+label(160,65,b+' cm')+label(240,65,d+' cm')+`<path d="M40 43 H280 M40 80 H280 M120 15 V80 M200 15 V80" stroke="#8794a9"/>`,320,95);num('practice26','Tabulā redzami tāllēkšanas trīs mēģinājumi. Par cik cm trešais ir garāks par pirmo?',d-a,'cm',`${d} − ${a} = ${d-a} cm.`,f);}
+ for(const k of [2,3,4,5,6]){const a=120*k,b=30*k,d=400*k;num('practice26',`Pirmdien noiets ${a} cm, otrdien ${b} dm, trešdien ${d} mm. Cik cm noiets kopā?`,a+b*10+d/10,'cm',`${a} + ${b*10} + ${d/10} = ${a+b*10+d/10} cm.`);}
+ for(const [a,b] of [[6,5],[8,3],[9,4],[12,5]])num('practice26',`Istabas garums ${a} m, platums ${b} m. Cik metru grīdlīstes vajadzēs, ja durvis ir 1 m platas un tām līsti neliek?`,2*(a+b)-1,'m',`2 × (${a} + ${b}) − 1 = ${2*(a+b)-1} m.`);
+ return ids;
+})(BANK,TOPICS);
+const focusedIds = [...geometryIds,'angles'];
+function geometryExam(){return shuffled(focusedIds.flatMap(id=>shuffled(BANK.filter(q=>q.topic===id)).slice(0,4)));}
+const oldGeometryStart=start;
+start=function(spec){oldGeometryStart(spec);if($('home').classList.contains('hidden')&&!finished){active.forEach((q,i)=>{if(!q.figure)return;const body=$('box'+i).querySelector('.qbody'),wrap=el('div');wrap.innerHTML=q.figure;body.insertBefore(wrap,body.children[1]||null);});}};
+const oldGeometrySetup=setupHome;
+setupHome=function(){oldGeometrySetup();document.querySelector('.tags .tag').textContent=TOPICS.length+' tēmas';const btn=el('button','','Jauno tēmu pārbaudes darbs · 36 jautājumi');btn.style.margin='8px 0';btn.onclick=()=>start({type:'geometry'});$('mixed').after(btn);const p=el('p','muted','Jaunajā pārbaudes darbā ir garumi, laukumi, figūras, leņķi, riņķis un praktiskie uzdevumi. Četri jautājumi no katras jaunās sadaļas un transportiera tēmas.');btn.after(p);};
+
 setupHome();
-</script><script src="study-results.js?v=2.0"></script></body></html>
+</script><script src="study-results.js?v=2.3"></script></body></html>
